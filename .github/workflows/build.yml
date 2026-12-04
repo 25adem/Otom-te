@@ -1,0 +1,46 @@
+
+name: Müteahhit Oto - APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Projeyi indir
+        uses: actions/checkout@v4
+
+      - name: Java 17 Kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle kurulumu
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Gradle proje dosyalarını kontrol et
+        run: |
+          echo "Proje dosyaları:"
+          find . -maxdepth 4 -type f | sort | head -200
+
+          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ] && [ ! -f build.gradle ] && [ ! -f build.gradle.kts ]; then
+            echo "::error::Gradle dosyaları ZIP içerisinde bulunamadı."
+            exit 1
+          fi
+
+      - name: APK oluştur
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: APK dosyasını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Muteahhit-Oto-Release-APK
+          path: |
+            **/build/outputs/apk/release/*.apk
+          if-no-files-found: error
